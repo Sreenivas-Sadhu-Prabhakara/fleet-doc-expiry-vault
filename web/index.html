@@ -56,7 +56,7 @@
       <div class="inp"><input type="date" id="asof"></div>
     </div>
     <div class="counts" id="board-counts"></div>
-    <div class="tablewrap">
+    <div tabindex="0" class="tablewrap">
       <table class="breakdown board" id="board-table">
         <thead>
           <tr>
@@ -139,7 +139,7 @@
       </div>
     </form>
     <h3 class="sub">Licence expiry list</h3>
-    <div class="tablewrap">
+    <div tabindex="0" class="tablewrap">
       <table class="breakdown board" id="licence-table">
         <thead>
           <tr><th>Status</th><th>Driver</th><th>Phone</th><th>Licence number</th><th>Expires</th><th class="num">Days</th><th>Scan</th></tr>
@@ -225,7 +225,7 @@
 
     <h3 class="sub">Indicative validity periods</h3>
     <p class="hint">Used only to suggest an expiry date from an issue date. The figure on your paper always wins. Set a period to 0 to stop the vault suggesting a date for that document.</p>
-    <div class="tablewrap">
+    <div tabindex="0" class="tablewrap">
       <table class="breakdown" id="policy-validity">
         <thead><tr><th>Document</th><th class="num">First issue</th><th class="num">On renewal</th><th>Basis</th></tr></thead>
         <tbody></tbody>
@@ -259,11 +259,11 @@
 
     <h3 class="sub">Where your data lives</h3>
     <p class="hint">Everything is in one JSON file. Back it up by copying that file. Nothing is uploaded and nothing is sent anywhere.</p>
-    <pre id="data-file-full"></pre>
+    <pre tabindex="0" id="data-file-full"></pre>
 
     <h3 class="sub">Official portals</h3>
     <p class="hint">This tool has no connection to any government system and never contacts one. The addresses below are plain text so you can copy them into your own browser when you need them.</p>
-    <pre>Parivahan Sewa (Ministry of Road Transport and Highways)
+    <pre tabindex="0">Parivahan Sewa (Ministry of Road Transport and Highways)
   https://parivahan.gov.in
 
 VAHAN — vehicle registration services
@@ -284,5 +284,6 @@ SARATHI — driving licence services
 </footer>
 
 <script src="assets/app.js"></script>
+<script src="assets/ui.js"></script>
 </body>
 </html>

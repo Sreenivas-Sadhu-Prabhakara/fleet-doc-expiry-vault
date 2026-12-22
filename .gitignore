@@ -12,3 +12,6 @@
 *~
 .idea/
 .vscode/
+
+# test runs and gate output
+.tmp/
