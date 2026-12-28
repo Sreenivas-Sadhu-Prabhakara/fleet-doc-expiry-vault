@@ -127,6 +127,19 @@ func fitnessMonths(v Vehicle, issuedOn Date, firstIssue bool) (int, string) {
 	return fitnessYoungMonths, "2 years, because the vehicle is up to 8 years old."
 }
 
+// shortestRuleMonths is the shortest period the rule gives any vehicle, so a
+// saved figure no longer than it cannot run past the rule even when the
+// vehicle's facts are missing.
+func shortestRuleMonths(kind DocKind, firstIssue bool) int {
+	switch {
+	case kind == KindPUC:
+		return pucBS3Months
+	case firstIssue:
+		return FitnessNewTransportValidityMonths
+	}
+	return fitnessOldMonths
+}
+
 // SuggestExpiry proposes an expiry date for one vehicle's or driver's document,
 // and says what it is based on. For PUC and fitness it follows the rule, unless
 // this fleet holds its own fixed figures; those are then used as they stand,
@@ -137,20 +150,35 @@ func (f *Fleet) SuggestExpiry(kind DocKind, regNo string, issuedOn Date, firstIs
 	}
 	v, _ := f.Vehicle(regNo)
 	period := f.Validity[kind]
+	notUsed := ""
 	if !period.ByRule {
 		on, ok = SuggestExpiry(kind, issuedOn, firstIssue, f.Validity)
 		if !ok {
 			return Date{}, false, "No period is set for this document. Enter the date from the paper."
 		}
-		why = fmt.Sprintf("Your saved period of %d months.", period.Months(firstIssue))
-		if kind.HasRule() {
-			if months, rule := ruleMonths(kind, v, issuedOn, firstIssue); months != period.Months(firstIssue) {
+		saved := period.Months(firstIssue)
+		why = fmt.Sprintf("Your saved period of %d months.", saved)
+		if !kind.HasRule() {
+			return on, true, why
+		}
+		// A saved figure may be shorter than the rule, never longer: a file
+		// saved before the update holds the old 6-month PUC default, which
+		// would run a BS-III certificate 3 months past its legal expiry.
+		months, rule := ruleMonths(kind, v, issuedOn, firstIssue)
+		if (months > 0 && saved <= months) || (months == 0 && saved <= shortestRuleMonths(kind, firstIssue)) {
+			if months != saved {
 				why += " The current rule says: " + rule
 			}
+			return on, true, why
 		}
-		return on, true, why
+		if months == 0 {
+			notUsed = fmt.Sprintf("Your saved period of %d months is not used: it cannot be checked against the rule. ", saved)
+		} else {
+			notUsed = fmt.Sprintf("Your saved period of %d months is not used: it runs past the rule. ", saved)
+		}
 	}
 	months, why := ruleMonths(kind, v, issuedOn, firstIssue)
+	why = notUsed + why
 	if months == 0 {
 		return Date{}, false, why
 	}

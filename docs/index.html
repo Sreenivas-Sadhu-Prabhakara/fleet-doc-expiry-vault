@@ -130,7 +130,7 @@ go build -o fleet-doc-expiry-vault .
         <tr><td>Registration, road tax, driving licence</td><td>no default</td><td></td></tr>
       </tbody>
     </table>
-    <p>Used the tool before December 2026? Your saved settings keep the old fixed PUC and fitness figures. A banner names them, and one button moves each to the rule. Nothing changes until you press it.</p>
+    <p>Used the tool before December 2026? Your saved settings keep the old fixed PUC and fitness figures. A banner names them, and one button moves each to the rule. A saved figure is never used where it would run past the rule: the old 6-month PUC default would give a BS-III certificate 3 months too long, so there the rule decides.</p>
     <p class="assumptions">Registration, road tax and driving licence have no default because their validity depends on the vehicle class, the state and the holder's age by too much for a guess to be useful. Enter what the paper says.</p>
 
     <div class="note">

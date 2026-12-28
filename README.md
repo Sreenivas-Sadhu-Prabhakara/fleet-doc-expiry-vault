@@ -113,7 +113,7 @@ date rather than guess.
 
 | Document | Period the tool suggests | In force from | Source (checked 22 and 28 December 2026) |
 | --- | --- | --- | --- |
-| PUC certificate | BS-III or older 3 months; BS-IV 6 months; BS-VI private 3 years up to 6 years old, 1 year over 6 to 10, 6 months over 10; BS-VI transport 2 years, 1 year, 6 months for the same ages. Age runs from first registration. Renewed in the last 10 days before expiry, the new certificate runs from the old expiry. | 16-11-2026 (G.S.R. 991(E), CMV (Sixteenth Amendment) Rules 2026, dated 13-11-2026) | https://teamleaseregtech.com/updates/article/61438/central-motor-vehicles-sixteenth-amendment-rules-2026/ , https://www.scconline.com/blog/post/2026/11/21/puc-certificate-validity-bs-vi-vehicles-cmv-rules-2026/ |
+| PUC certificate | BS-III or older 3 months; BS-IV 6 months; BS-VI private 3 years up to 6 years old, 1 year over 6 to 10, 6 months over 10; BS-VI transport 2 years, 1 year, 6 months for the same ages. Age runs from first registration. Renewed in the last 10 days before expiry, the new certificate runs from the old expiry. | 16-11-2026 (G.S.R. 991(E), CMV (Sixteenth Amendment) Rules 2026, in force on publication). Sources differ on that day: SCC Online gives 13-11-2026, TeamLease 16-11-2026; the Gazette copy was not read. A certificate issued 13 to 15-11-2026 gets the old period here, so go by its printed date | https://teamleaseregtech.com/updates/article/61438/central-motor-vehicles-sixteenth-amendment-rules-2026/ , https://www.scconline.com/blog/post/2026/11/21/puc-certificate-validity-bs-vi-vehicles-cmv-rules-2026/ |
 | PUC certificate, issued before 16-11-2026 | 6 months; 12 months for BS-IV and BS-VI (rule 115(7) proviso, G.S.R. 103(E) of 2012) | until 15-11-2026 | https://indiankanoon.org/doc/37034487/ |
 | Certificate of fitness, transport vehicle | New: 2 years. Renewal: 2 years up to 8 years old, 1 year when older (rule 62(1)(b)) | 05-04-2022 (G.S.R. 272(E)), restated by G.S.R. 663(E) of 12-09-2023 | https://egazette.gov.in/WriteReadData/2023/248660.pdf |
 | Certificate of fitness, e-rickshaw or e-cart | 3 years on renewal (rule 62(1)(ba)). Read in one older consolidated copy only: check it | not found | https://indiankanoon.org/doc/21520809/ |
@@ -140,8 +140,11 @@ Your settings file keeps the periods it was saved with. If it still holds this
 tool's old defaults (PUC 12 months new and 6 on renewal, out of date since
 16-11-2026; fitness 1 year on every renewal, out of date since 05-04-2022), the
 tool names them in a banner at the top, with one button each to follow the rule.
-Nothing changes until you press it, and dates you have already saved never
-change.
+The saved figures stay until you press it, and dates you have already saved never
+change. A saved figure is used only where it gives no later a date than the rule:
+the old 6-month PUC default would give a BS-III certificate 3 months too long, so
+for such a vehicle, or one whose BS stage is not given, the rule decides and the
+suggestion says your figure was not used.
 
 ## Scope and accuracy
 

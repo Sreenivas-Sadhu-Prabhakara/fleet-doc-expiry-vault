@@ -120,19 +120,33 @@ func TestFitnessPeriodsByRule(t *testing.T) {
 	}
 }
 
-// A file saved before the update holds the old fixed defaults. They stay in
-// use until the owner takes the rule, and are named as out of date meanwhile.
+// A file saved before the update holds the old fixed defaults. They stay saved
+// and are named as out of date until the owner takes the rule, but a saved
+// figure never suggests a later date than the rule gives, and is not used when
+// the rule cannot be worked out to check it.
 func TestSavedOldDefaultsAreKeptAndNamed(t *testing.T) {
 	f := fleetWith(t, Vehicle{RegNo: "KA01AB1234", Type: TypeGoods, BSStage: BS3})
 	f.Validity[KindPUC] = ValidityPeriod{FirstIssueMonths: 12, RenewalMonths: 6}
 	f.Validity[KindFitness] = ValidityPeriod{FirstIssueMonths: 24, RenewalMonths: 10}
 
 	got, ok, why := f.SuggestExpiry(KindPUC, "KA01AB1234", d(2026, 12, 1), false)
-	if !ok || got != d(2027, 6, 1) {
-		t.Fatalf("the saved 6 months must still apply until the owner changes it: got %s", got)
+	if !ok || got != d(2027, 3, 1) {
+		t.Fatalf("a BS-III truck's PUC renewed on 01-12-2026 runs 3 months, not the saved 6: got %s (%s)", got, why)
 	}
-	if !strings.Contains(why, "saved period") || !strings.Contains(why, "3 months") {
-		t.Errorf("why = %q, want the saved figure named beside the rule", why)
+	if !strings.Contains(why, "saved period of 6 months") || !strings.Contains(why, "3 months") {
+		t.Errorf("why = %q, want the saved figure named as not used, beside the rule", why)
+	}
+	if _, err := f.PutVehicle(Vehicle{RegNo: "KA01CD5678", Type: TypeGoods}); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok, why := f.SuggestExpiry(KindPUC, "KA01CD5678", d(2026, 12, 1), false); ok || !strings.Contains(why, "BS stage") {
+		t.Errorf("with no BS stage the saved 6 months cannot be checked and must not be suggested: ok %v, %q", ok, why)
+	}
+	if _, err := f.PutVehicle(Vehicle{RegNo: "KA01EF9012", Type: TypeGoods, Use: UseTransport, FirstRegistered: d(2022, 1, 1)}); err != nil {
+		t.Fatal(err)
+	}
+	if got, ok, _ := f.SuggestExpiry(KindFitness, "KA01EF9012", d(2026, 12, 1), false); !ok || got != d(2027, 10, 1) {
+		t.Errorf("a saved figure shorter than the rule (10 months against 2 years) is the owner's and stays in use: got %s", got)
 	}
 
 	out := f.OutdatedValidity()
