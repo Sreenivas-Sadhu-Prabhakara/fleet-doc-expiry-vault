@@ -400,3 +400,21 @@ func TestCanRunTodaySwitchingPolicyFlipsTheAnswer(t *testing.T) {
 		t.Error("a driving licence is not a vehicle document and must be refused by the vehicle policy")
 	}
 }
+
+// An expired national permit authorisation does not ground the lorry, but the
+// answer must say it may not leave its home state; one due soon says nothing.
+func TestNationalPermitAuthorisationLimitsTheAnswer(t *testing.T) {
+	auth := Document{VehicleRegNo: "KA01AB1234", Kind: KindNationalPermit, Number: "NP-1", ExpiresOn: runDay.AddDays(-1)}
+	got := CanRunToday(lorry(), append(fullSet(), auth), runDay, nil)
+	if !got.CanRun || !strings.Contains(got.Headline, "inside its home state only") {
+		t.Errorf("expired authorisation: CanRun %v, headline %q", got.CanRun, got.Headline)
+	}
+	auth.ExpiresOn = runDay.AddDays(5)
+	got = CanRunToday(lorry(), append(fullSet(), auth), runDay, nil)
+	if strings.Contains(got.Headline, "home state") {
+		t.Errorf("an authorisation still valid must not limit the answer: %q", got.Headline)
+	}
+	if got := CanRunToday(lorry(), fullSet(), runDay, nil); !got.CanRun {
+		t.Error("a lorry with no national permit must not be stopped for lacking the authorisation")
+	}
+}
