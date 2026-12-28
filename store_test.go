@@ -241,3 +241,37 @@ func TestReplaceRecordsKeepsThePolicy(t *testing.T) {
 		}
 	})
 }
+
+// A data file written by the version published before the December 2026 law
+// update: fixed PUC and fitness periods, no national permit authorisation.
+func TestStoreOpensAFileFromBeforeTheLawUpdate(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "vault.json")
+	old := `{"blocking":{"RC":false,"Insurance":true,"Fitness":true,"Permit":true,"PUC":true,"RoadTax":false},
+"validity":{"PUC":{"firstIssueMonths":12,"renewalMonths":6},"Fitness":{"firstIssueMonths":24,"renewalMonths":12},
+"Insurance":{"firstIssueMonths":12,"renewalMonths":12},"Permit":{"firstIssueMonths":60,"renewalMonths":60},
+"RC":{"firstIssueMonths":0,"renewalMonths":0},"RoadTax":{"firstIssueMonths":0,"renewalMonths":0},"DrivingLicence":{"firstIssueMonths":0,"renewalMonths":0}},
+"vehicles":[{"regNo":"KA01AB1234","type":"goods","make":"Tata 407","ownerName":""}],
+"drivers":[],
+"documents":[{"vehicleRegNo":"KA01AB1234","kind":"PUC","issuedOn":"2026-06-01","expiresOn":"2026-12-01"}]}`
+	if err := os.WriteFile(path, []byte(old), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	store, err := OpenStore(path)
+	if err != nil {
+		t.Fatalf("OpenStore on an old file: %v", err)
+	}
+	store.Read(func(f *fleet.Fleet) {
+		if got := f.Validity[fleet.KindPUC]; got != (fleet.ValidityPeriod{FirstIssueMonths: 12, RenewalMonths: 6}) {
+			t.Errorf("the saved PUC figures changed on load: %+v", got)
+		}
+		if len(f.OutdatedValidity()) != 2 {
+			t.Errorf("OutdatedValidity = %+v, want PUC and fitness named", f.OutdatedValidity())
+		}
+		if f.Validity[fleet.KindNationalPermit].RenewalMonths != 12 || f.Blocking[fleet.KindNationalPermit] {
+			t.Error("the new national permit kind must be filled from the defaults, non-blocking")
+		}
+		if len(f.Documents) != 1 || f.Documents[0].ExpiresOn != fleet.NewDate(2026, 12, 1) {
+			t.Errorf("a saved date changed: %+v", f.Documents)
+		}
+	})
+}

@@ -48,6 +48,12 @@
 
   <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
 
+  <section class="card outdated" id="outdated" aria-labelledby="outdated-title" hidden>
+    <h2 id="outdated-title">Saved settings the law has moved past</h2>
+    <p class="hint">These figures are in your saved settings, so the December 2026 update did not change them. Dates already recorded are not touched either way: only the next suggestion changes.</p>
+    <div id="outdated-list"></div>
+  </section>
+
   <!-- ───────── fleet board ───────── -->
   <section class="card panel" id="panel-board">
     <h2>Fleet board, sorted by urgency</h2>
@@ -108,6 +114,31 @@
           <label for="v-owner">Registered owner <span class="hint">optional</span></label>
           <div class="inp"><input type="text" id="v-owner" placeholder="As printed on the RC"></div>
         </div>
+      </div>
+      <p class="hint">The next three decide how long a PUC or fitness certificate runs. All are on the RC. Leave one out and the vault suggests no date for those two papers rather than guess.</p>
+      <div class="row2">
+        <div class="field">
+          <label for="v-use">Registered as <span class="hint">optional</span></label>
+          <select id="v-use">
+            <option value="">Not given</option>
+            <option value="transport">Transport vehicle (goods or passenger carriage)</option>
+            <option value="private">Private (non-transport)</option>
+            <option value="erickshaw">E-rickshaw or e-cart</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="v-bs">Emission norm <span class="hint">optional</span></label>
+          <select id="v-bs">
+            <option value="">Not given</option>
+            <option value="BS3">BS-III or older</option>
+            <option value="BS4">BS-IV</option>
+            <option value="BS6">BS-VI</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="v-registered">Date of first registration <span class="hint">optional</span></label>
+        <div class="inp"><input type="date" id="v-registered"></div>
       </div>
       <div class="btnrow">
         <button class="btn primary" type="submit">Save vehicle</button>

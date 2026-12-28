@@ -115,17 +115,22 @@ go build -o fleet-doc-expiry-vault .
     </div>
 
     <h2>The validity periods it assumes</h2>
-    <p>The tool can suggest an expiry date from an issue date. Those suggestions come from one table of named figures, every one of which you can change:</p>
+    <p>The tool can suggest an expiry date from an issue date. It never changes a date you have saved. PUC and fitness periods go by the vehicle, so they need its use, BS stage and date of first registration (all on the RC); without them it suggests nothing.</p>
     <table class="breakdown">
-      <thead><tr><th>Document</th><th class="num">First issue</th><th class="num">On renewal</th></tr></thead>
+      <thead><tr><th>Document</th><th>Period suggested</th><th>From</th></tr></thead>
       <tbody>
-        <tr><td>PUC certificate</td><td class="num">12 months (new vehicle)</td><td class="num">6 months</td></tr>
-        <tr><td>Insurance</td><td class="num">12 months</td><td class="num">12 months</td></tr>
-        <tr><td>Certificate of fitness</td><td class="num">24 months (new transport vehicle)</td><td class="num">12 months</td></tr>
-        <tr><td>Permit</td><td class="num">60 months</td><td class="num">60 months</td></tr>
-        <tr><td>Registration, road tax, driving licence</td><td class="num">no default</td><td class="num">no default</td></tr>
+        <tr><td>PUC certificate</td><td>BS-III or older 3 months; BS-IV 6 months; BS-VI private 3 years up to 6 years old, 1 year over 6 to 10, 6 months over 10; BS-VI transport 2 years, 1 year, 6 months for the same ages</td><td>16-11-2026, G.S.R. 991(E)</td></tr>
+        <tr><td>PUC certificate issued earlier</td><td>6 months; 12 months for BS-IV and BS-VI</td><td>until 15-11-2026</td></tr>
+        <tr><td>Fitness, transport vehicle</td><td>2 years when new; on renewal 2 years up to 8 years old, then 1 year</td><td>05-04-2022, G.S.R. 272(E)</td></tr>
+        <tr><td>Fitness, e-rickshaw or e-cart</td><td>3 years on renewal (from one older copy of the rule: check it)</td><td></td></tr>
+        <tr><td>Fitness, private vehicle</td><td>15 years when new, then 5 years</td><td>08-05-2026, G.S.R. 349(E)</td></tr>
+        <tr><td>National permit authorisation</td><td>12 months, the most it is given for</td><td></td></tr>
+        <tr><td>Permit</td><td>60 months</td><td></td></tr>
+        <tr><td>Insurance</td><td>12 months</td><td></td></tr>
+        <tr><td>Registration, road tax, driving licence</td><td>no default</td><td></td></tr>
       </tbody>
     </table>
+    <p>Used the tool before December 2026? Your saved settings keep the old fixed PUC and fitness figures. A banner names them, and one button moves each to the rule. Nothing changes until you press it.</p>
     <p class="assumptions">Registration, road tax and driving licence have no default because their validity depends on the vehicle class, the state and the holder's age by too much for a guess to be useful. Enter what the paper says.</p>
 
     <div class="note">

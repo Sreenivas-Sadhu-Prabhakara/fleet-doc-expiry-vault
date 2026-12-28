@@ -19,13 +19,19 @@ func TestRenewalChecklist(t *testing.T) {
 		},
 		{
 			kind:      KindFitness,
-			wantItems: []string{"inspection", "insurance", "PUC", "Road tax"},
-			wantForms: []string{"Form 25"},
+			wantItems: []string{"inspection", "insurance", "PUC", "Road tax", "e-challan", "toll", "geo-tagged video"},
+			wantForms: []string{"Form 38"},
 			wantWhere: "testing station",
 		},
 		{
 			kind:      KindPermit,
-			wantItems: []string{"permit", "fitness", "Tax clearance"},
+			wantItems: []string{"permit", "fitness", "Tax clearance", "e-challan", "toll"},
+			wantWhere: "transport authority",
+		},
+		{
+			kind:      KindNationalPermit,
+			wantItems: []string{"national permit", "authorisation", "e-challan", "toll", "16,500"},
+			wantForms: []string{"Form 46", "Form 47"},
 			wantWhere: "transport authority",
 		},
 		{
@@ -35,7 +41,7 @@ func TestRenewalChecklist(t *testing.T) {
 		},
 		{
 			kind:      KindRC,
-			wantItems: []string{"registration certificate", "Chassis number"},
+			wantItems: []string{"registration certificate", "Chassis number", "e-challan"},
 			wantForms: []string{"Form 25"},
 			wantWhere: "RTO",
 		},
@@ -46,7 +52,7 @@ func TestRenewalChecklist(t *testing.T) {
 		},
 		{
 			kind:      KindDrivingLicence,
-			wantItems: []string{"driving licence", "address", "fee"},
+			wantItems: []string{"driving licence", "address", "fee", "e-challan"},
 			wantForms: []string{"Form 9", "Form 1A"},
 			wantWhere: "RTO",
 		},
@@ -91,6 +97,18 @@ func TestRenewalChecklist(t *testing.T) {
 				t.Errorf("Note = %q, want it labelled indicative", got.Note)
 			}
 		})
+	}
+}
+
+// Form 25 renews a registration, not a fitness certificate (rule 52), and no
+// numbered application form for a fitness renewal was found.
+func TestFitnessChecklistNamesNoWrongForm(t *testing.T) {
+	got, err := RenewalChecklist(KindFitness)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if joined := strings.Join(got.Forms, " "); strings.Contains(joined, "Form 25") {
+		t.Errorf("the fitness checklist still names Form 25: %s", joined)
 	}
 }
 

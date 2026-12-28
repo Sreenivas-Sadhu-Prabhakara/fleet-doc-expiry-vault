@@ -16,6 +16,16 @@ type Checklist struct {
 // fleet is usually asked for; the authority is the authority.
 const renewalNote = "Indicative list. The exact papers, forms and fees vary by state, by vehicle class and by permit type, and they change. Confirm the current requirement with your RTO or transport department office before you travel."
 
+// Both bars are recent and stop a renewal even when every paper is in order.
+//   - Challans: rule 167 as replaced by the CMV (Third Amendment) Rules 2026.
+//     https://teamleaseregtech.com/updates/article/52088/central-motor-vehicles-third-amendment-rules-2026/
+//   - Tolls: CMV (Second Amendment) Rules 2026.
+//     https://pib.gov.in/PressReleasePage.aspx?PRID=2216507
+const (
+	clearChallans = "Every e-challan paid or contested. Since January 2026 an unpaid one blocks licence and registration services, except tax. You have 45 days from the challan to pay or contest it, then 30 days to pay"
+	clearTolls    = "Every highway toll paid, including e-notices. Since 2026 an unpaid toll blocks a national permit, a fitness renewal and the no-objection certificate"
+)
+
 // RenewalChecklist returns the documents typically needed to renew one kind of
 // document, so the owner makes one trip instead of three.
 func RenewalChecklist(kind DocKind) (Checklist, error) {
@@ -36,8 +46,12 @@ func RenewalChecklist(kind DocKind) (Checklist, error) {
 		}
 	case KindFitness:
 		c.Where = "RTO or an authorised automated testing station, with the vehicle itself."
-		c.Forms = []string{"CMVR Form 25 — application for renewal of a certificate of fitness"}
+		// Form 25 renews a registration, not a fitness certificate. No numbered
+		// application form for fitness was found: do not print one.
+		c.Forms = []string{"No form number to fill in: book a fitness test slot. An automated testing station asks for the registration number and the owner's mobile number. The certificate you receive is Form 38"}
 		c.Items = []string{
+			clearChallans,
+			clearTolls,
 			"The vehicle, presented for inspection",
 			"Registration certificate (RC)",
 			"Valid insurance policy",
@@ -45,12 +59,15 @@ func RenewalChecklist(kind DocKind) (Checklist, error) {
 			"Road tax paid up to date, with the receipt",
 			"The current permit, for a goods or passenger vehicle",
 			"The expiring certificate of fitness",
+			"Time for the tester to film the vehicle: since May 2026 a geo-tagged video of at least 10 seconds is compulsory at renewal",
 			"Fitness and inspection fee as notified by the state",
 		}
 	case KindPermit:
 		c.Where = "The transport authority that issued the permit, or the RTO."
 		c.Forms = []string{"The prescribed application form for your permit type (for example Form 46 and Form 48 for a national permit for goods carriages) — the RTO will confirm which applies"}
 		c.Items = []string{
+			clearChallans,
+			clearTolls,
 			"The expiring permit",
 			"Registration certificate (RC)",
 			"Valid certificate of fitness",
@@ -58,6 +75,20 @@ func RenewalChecklist(kind DocKind) (Checklist, error) {
 			"Valid PUC certificate",
 			"Tax clearance or the latest road tax receipt",
 			"Permit fee and any authorisation fee",
+		}
+	case KindNationalPermit:
+		c.Where = "The transport authority that issued the national permit, or the Parivahan portal."
+		c.Forms = []string{"CMVR Form 46 — application for the authorisation. What you receive is Form 47, or Form 23-A on a smart card"}
+		c.Items = []string{
+			clearChallans,
+			clearTolls,
+			"The national permit itself, still valid",
+			"The expiring authorisation",
+			"Registration certificate (RC)",
+			"Valid certificate of fitness",
+			"Valid insurance policy",
+			"Valid PUC certificate",
+			"The yearly consolidated fee for all of India (Rs 16,500 as reported in August 2026) and the application fee: check both amounts on the portal",
 		}
 	case KindPUC:
 		c.Where = "Any authorised PUC testing centre. The certificate is issued on the spot once the vehicle passes."
@@ -71,6 +102,7 @@ func RenewalChecklist(kind DocKind) (Checklist, error) {
 		c.Where = "The RTO where the vehicle is registered."
 		c.Forms = []string{"CMVR Form 25 — application for renewal of a certificate of registration"}
 		c.Items = []string{
+			clearChallans,
 			"The original registration certificate",
 			"Valid insurance policy",
 			"Valid PUC certificate",
@@ -97,6 +129,7 @@ func RenewalChecklist(kind DocKind) (Checklist, error) {
 			"CMVR Form 1A — medical certificate from a registered practitioner, required for a transport licence and for a driver aged 40 or above",
 		}
 		c.Items = []string{
+			clearChallans,
 			"The expiring driving licence",
 			"Proof of address",
 			"Passport-size photographs",

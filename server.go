@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -74,6 +75,9 @@ type kindInfo struct {
 	Blocks          bool                 `json:"blocks"`
 	Validity        fleet.ValidityPeriod `json:"validity"`
 	ValidityNote    string               `json:"validityNote"`
+	HasRule         bool                 `json:"hasRule"` // PUC and fitness: the period can follow the rule
+	DefaultBlocks   bool                 `json:"defaultBlocks"`
+	DefaultValidity fleet.ValidityPeriod `json:"defaultValidity"`
 }
 
 type stateResponse struct {
@@ -84,6 +88,8 @@ type stateResponse struct {
 	Documents []fleet.Document `json:"documents"`
 	Kinds     []kindInfo       `json:"kinds"`
 	Tiers     []int            `json:"tiers"`
+	// Outdated names saved PUC and fitness figures the rule has moved past.
+	Outdated []fleet.Outdated `json:"outdated"`
 }
 
 func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
@@ -96,6 +102,7 @@ func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
 		out.Vehicles = append(out.Vehicles, f.Vehicles...)
 		out.Drivers = append(out.Drivers, f.Drivers...)
 		out.Documents = append(out.Documents, f.Documents...)
+		out.Outdated = append([]fleet.Outdated{}, f.OutdatedValidity()...)
 		for _, kind := range fleet.AllKinds() {
 			out.Kinds = append(out.Kinds, kindInfo{
 				Kind:            kind,
@@ -104,6 +111,9 @@ func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
 				Blocks:          f.Blocking[kind],
 				Validity:        f.Validity[kind],
 				ValidityNote:    fleet.ValidityNote(kind),
+				HasRule:         kind.HasRule(),
+				DefaultBlocks:   fleet.DefaultBlocking()[kind],
+				DefaultValidity: fleet.DefaultValidity()[kind],
 			})
 		}
 	})
@@ -255,6 +265,7 @@ type suggestResponse struct {
 	Suggested fleet.Date `json:"suggested"`
 	Found     bool       `json:"found"`
 	Note      string     `json:"note"`
+	Why       string     `json:"why"`
 }
 
 func (s *Server) handleSuggestExpiry(w http.ResponseWriter, r *http.Request) {
@@ -273,7 +284,7 @@ func (s *Server) handleSuggestExpiry(w http.ResponseWriter, r *http.Request) {
 
 	out := suggestResponse{Note: fleet.ValidityNote(kind)}
 	s.store.Read(func(f *fleet.Fleet) {
-		out.Suggested, out.Found = f.SuggestExpiry(kind, issuedOn, firstIssue)
+		out.Suggested, out.Found, out.Why = f.SuggestExpiry(kind, query.Get("regNo"), issuedOn, firstIssue)
 	})
 	writeJSON(w, http.StatusOK, out)
 }
@@ -464,6 +475,11 @@ func (s *Server) handleImportCSV(w http.ResponseWriter, r *http.Request) {
 	case "merge":
 		if err := s.store.Write(func(f *fleet.Fleet) error {
 			for _, v := range imported.Vehicles {
+				// A file from before these columns existed must not blank them.
+				if old, ok := f.Vehicle(v.RegNo); ok {
+					v.Use, v.BSStage = cmp.Or(v.Use, old.Use), cmp.Or(v.BSStage, old.BSStage)
+					v.FirstRegistered = cmp.Or(v.FirstRegistered, old.FirstRegistered)
+				}
 				if _, err := f.PutVehicle(v); err != nil {
 					out.Warnings = append(out.Warnings, err.Error())
 				}

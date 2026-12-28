@@ -115,6 +115,14 @@ func (f *Fleet) PutVehicle(v Vehicle) (Vehicle, error) {
 	if v.Type != TypeGoods && v.Type != TypePassenger {
 		return Vehicle{}, fmt.Errorf("vehicle %s: type must be \"goods\" or \"passenger\"", v.RegNo)
 	}
+	switch v.Use {
+	case "", UseTransport, UsePrivate, UseERickshaw:
+	default:
+		return Vehicle{}, fmt.Errorf("vehicle %s: use must be \"transport\", \"private\" or \"erickshaw\"", v.RegNo)
+	}
+	if v.BSStage != "" && v.BSStage.Label() == "" {
+		return Vehicle{}, fmt.Errorf("vehicle %s: BS stage must be \"BS3\", \"BS4\" or \"BS6\"", v.RegNo)
+	}
 	for i, existing := range f.Vehicles {
 		if existing.RegNo == v.RegNo {
 			f.Vehicles[i] = v

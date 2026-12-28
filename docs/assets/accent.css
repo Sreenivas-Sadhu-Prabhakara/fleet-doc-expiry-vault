@@ -1,1 +1,4 @@
 :root{--tool:#1d4ed8}
+
+/* This tool's name is long: on a phone it wraps to two lines rather than push the Theme button off the screen. */
+@media (max-width: 480px) { .topbar .brand { white-space: normal; line-height: 1.15; min-width: 0; } }

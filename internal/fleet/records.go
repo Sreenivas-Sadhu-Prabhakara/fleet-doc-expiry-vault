@@ -20,6 +20,9 @@ const (
 	KindFitness DocKind = "Fitness"
 	// KindPermit is the goods or passenger permit required by section 66.
 	KindPermit DocKind = "Permit"
+	// KindNationalPermit is the yearly authorisation (Form 47) that a national
+	// permit needs outside its home state. It expires apart from the permit.
+	KindNationalPermit DocKind = "NationalPermit"
 	// KindPUC is the pollution under control certificate required by rule 115
 	// of the Central Motor Vehicles Rules, 1989.
 	KindPUC DocKind = "PUC"
@@ -32,7 +35,7 @@ const (
 // VehicleKinds are the document kinds held against a vehicle, in the order a
 // board or a printout should show them.
 func VehicleKinds() []DocKind {
-	return []DocKind{KindRC, KindInsurance, KindFitness, KindPermit, KindPUC, KindRoadTax}
+	return []DocKind{KindRC, KindInsurance, KindFitness, KindPermit, KindNationalPermit, KindPUC, KindRoadTax}
 }
 
 // DriverKinds are the document kinds held against a driver.
@@ -40,7 +43,7 @@ func DriverKinds() []DocKind { return []DocKind{KindDrivingLicence} }
 
 // AllKinds lists every document kind this vault tracks.
 func AllKinds() []DocKind {
-	return []DocKind{KindRC, KindInsurance, KindFitness, KindPermit, KindPUC, KindRoadTax, KindDrivingLicence}
+	return []DocKind{KindRC, KindInsurance, KindFitness, KindPermit, KindNationalPermit, KindPUC, KindRoadTax, KindDrivingLicence}
 }
 
 // ParseDocKind reads a kind from input, tolerating case and the common
@@ -56,6 +59,8 @@ func ParseDocKind(s string) (DocKind, error) {
 		return KindFitness, nil
 	case "permit":
 		return KindPermit, nil
+	case "nationalpermit", "nationalpermitauthorisation", "nationalpermitauthorization", "npauthorisation", "np":
+		return KindNationalPermit, nil
 	case "puc", "pucc", "pollution", "emission":
 		return KindPUC, nil
 	case "roadtax", "tax", "motorvehicletax", "mvtax":
@@ -63,7 +68,7 @@ func ParseDocKind(s string) (DocKind, error) {
 	case "drivinglicence", "drivinglicense", "dl", "licence", "license":
 		return KindDrivingLicence, nil
 	}
-	return "", fmt.Errorf("document kind: %q is not one of RC, Insurance, Fitness, Permit, PUC, RoadTax, DrivingLicence", s)
+	return "", fmt.Errorf("document kind: %q is not one of RC, Insurance, Fitness, Permit, NationalPermit, PUC, RoadTax, DrivingLicence", s)
 }
 
 // Label is the human name for a kind, as it should appear on screen.
@@ -77,6 +82,8 @@ func (k DocKind) Label() string {
 		return "Fitness (CF)"
 	case KindPermit:
 		return "Permit"
+	case KindNationalPermit:
+		return "National permit authorisation"
 	case KindPUC:
 		return "PUC"
 	case KindRoadTax:
@@ -130,6 +137,34 @@ type Vehicle struct {
 	Type      VehicleType `json:"type"`
 	Make      string      `json:"make"`
 	OwnerName string      `json:"ownerName"`
+	// The three facts that decide how long a PUC or fitness certificate runs.
+	// All optional: without them the vault suggests nothing instead of guessing.
+	Use             VehicleUse `json:"use,omitempty"`
+	BSStage         BSStage    `json:"bsStage,omitempty"`
+	FirstRegistered Date       `json:"firstRegistered,omitzero"`
+}
+
+// VehicleUse is the class the vehicle is registered under.
+type VehicleUse string
+
+const (
+	UseTransport VehicleUse = "transport"
+	UsePrivate   VehicleUse = "private"
+	UseERickshaw VehicleUse = "erickshaw" // e-rickshaw or e-cart
+)
+
+// BSStage is the Bharat Stage emission norm printed on the RC.
+type BSStage string
+
+const (
+	BS3 BSStage = "BS3" // BS-III and everything older
+	BS4 BSStage = "BS4"
+	BS6 BSStage = "BS6"
+)
+
+// Label is the stage as it is written on paper.
+func (b BSStage) Label() string {
+	return map[BSStage]string{BS3: "BS-III or older", BS4: "BS-IV", BS6: "BS-VI"}[b]
 }
 
 // Driver is one driver, keyed by an ID the vault generates. A driving licence

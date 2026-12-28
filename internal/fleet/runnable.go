@@ -22,8 +22,11 @@ func DefaultBlocking() map[DocKind]bool {
 		KindFitness:   true,
 		KindPermit:    true,
 		KindPUC:       true,
-		KindRC:        false,
-		KindRoadTax:   false,
+		// Needed only outside the home state, so a missing one must not stop
+		// every vehicle. An expired one is named in the answer.
+		KindNationalPermit: false,
+		KindRC:             false,
+		KindRoadTax:        false,
 	}
 }
 
@@ -104,6 +107,9 @@ func CanRunToday(v Vehicle, docs []Document, asOf Date, blocking map[DocKind]boo
 			verdict.Blocking = append(verdict.Blocking, item)
 		case status.Expired():
 			item.Reason = fmt.Sprintf("%s expired on %s — recorded, but set not to stop the vehicle.", kind.Label(), doc.ExpiresOn.Pretty())
+			if kind == KindNationalPermit {
+				item.Reason = fmt.Sprintf("%s expired on %s. The vehicle must not leave its home state on it.", kind.Label(), doc.ExpiresOn.Pretty())
+			}
 			verdict.Reported = append(verdict.Reported, item)
 		case status.Kind == StatusDueSoon:
 			item.Reason = fmt.Sprintf("%s expires on %s — %s.", kind.Label(), doc.ExpiresOn.Pretty(), strings.ToLower(status.Describe()))
@@ -121,6 +127,12 @@ func CanRunToday(v Vehicle, docs []Document, asOf Date, blocking map[DocKind]boo
 
 	verdict.CanRun = len(verdict.Blocking) == 0 && len(verdict.Missing) == 0
 	verdict.Headline, verdict.Detail = runHeadline(verdict)
+	for _, item := range verdict.Reported {
+		if item.Kind == KindNationalPermit && verdict.CanRun {
+			verdict.Headline += ", inside its home state only"
+			verdict.Detail += " The national permit authorisation has expired."
+		}
+	}
 	return verdict
 }
 

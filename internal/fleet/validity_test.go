@@ -14,12 +14,10 @@ func TestValidityConstants(t *testing.T) {
 		got  int
 		want int
 	}{
-		{"PUC, new vehicle", PUCNewVehicleValidityMonths, 12},
-		{"PUC, thereafter", PUCValidityMonths, 6},
 		{"insurance", InsuranceValidityMonths, 12},
 		{"fitness, first certificate on a new transport vehicle", FitnessNewTransportValidityMonths, 24},
-		{"fitness, on renewal", FitnessRenewalValidityMonths, 12},
 		{"permit", PermitValidityMonths, 60},
+		{"national permit authorisation", NationalPermitValidityMonths, 12},
 	}
 	for _, tc := range tests {
 		if tc.got != tc.want {
@@ -37,10 +35,11 @@ func TestDefaultValidityTable(t *testing.T) {
 		wantKnownNew bool
 		wantKnownOld bool
 	}{
-		{KindPUC, 12, 6, true, true},
+		{KindPUC, 0, 0, true, true}, // by rule, periods.go
 		{KindInsurance, 12, 12, true, true},
-		{KindFitness, 24, 12, true, true},
+		{KindFitness, 0, 0, true, true}, // by rule, periods.go
 		{KindPermit, 60, 60, true, true},
+		{KindNationalPermit, 12, 12, true, true},
 		{KindRC, 0, 0, false, false},
 		{KindRoadTax, 0, 0, false, false},
 		{KindDrivingLicence, 0, 0, false, false},
@@ -80,24 +79,13 @@ func TestSuggestExpiry(t *testing.T) {
 		wantOK     bool
 	}{
 		{
-			name: "PUC on a new vehicle runs twelve months",
-			kind: KindPUC, issuedOn: NewDate(2027, time.April, 10), firstIssue: true,
-			want: NewDate(2028, time.April, 10), wantOK: true,
-		},
-		{
-			name: "PUC thereafter runs six months",
+			name: "PUC follows the rule, so the fixed table suggests nothing",
 			kind: KindPUC, issuedOn: NewDate(2027, time.April, 10),
-			want: NewDate(2027, time.October, 10), wantOK: true,
 		},
 		{
-			name: "a PUC issued on the last day of a long month clamps, it does not spill",
-			kind: KindPUC, issuedOn: NewDate(2026, time.August, 31),
-			want: NewDate(2027, time.February, 28), wantOK: true,
-		},
-		{
-			name: "the same PUC into a leap February",
-			kind: KindPUC, issuedOn: NewDate(2027, time.August, 31),
-			want: NewDate(2028, time.February, 29), wantOK: true,
+			name: "a national permit authorisation runs one year",
+			kind: KindNationalPermit, issuedOn: NewDate(2027, time.April, 10),
+			want: NewDate(2028, time.April, 10), wantOK: true,
 		},
 		{
 			name: "insurance runs twelve months either way",
@@ -108,21 +96,6 @@ func TestSuggestExpiry(t *testing.T) {
 			name: "insurance on a new vehicle also defaults to twelve months",
 			kind: KindInsurance, issuedOn: NewDate(2027, time.March, 1), firstIssue: true,
 			want: NewDate(2028, time.March, 1), wantOK: true,
-		},
-		{
-			name: "the first fitness certificate on a new transport vehicle runs two years",
-			kind: KindFitness, issuedOn: NewDate(2027, time.June, 15), firstIssue: true,
-			want: NewDate(2029, time.June, 15), wantOK: true,
-		},
-		{
-			name: "every fitness renewal after that runs one year",
-			kind: KindFitness, issuedOn: NewDate(2029, time.June, 15),
-			want: NewDate(2030, time.June, 15), wantOK: true,
-		},
-		{
-			name: "a fitness certificate issued on 29 February renews to 28 February",
-			kind: KindFitness, issuedOn: NewDate(2028, time.February, 29),
-			want: NewDate(2029, time.February, 28), wantOK: true,
 		},
 		{
 			name: "a permit runs five years",
@@ -220,7 +193,7 @@ func TestFleetSetValidity(t *testing.T) {
 	if err := f.SetValidity(KindPUC, ValidityPeriod{FirstIssueMonths: 12, RenewalMonths: 3}); err != nil {
 		t.Fatalf("SetValidity: %v", err)
 	}
-	got, ok := f.SuggestExpiry(KindPUC, NewDate(2027, time.January, 31), false)
+	got, ok, _ := f.SuggestExpiry(KindPUC, "", NewDate(2027, time.January, 31), false)
 	if !ok {
 		t.Fatal("PUC has a validity period")
 	}

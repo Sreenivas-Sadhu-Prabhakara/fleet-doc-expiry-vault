@@ -24,6 +24,9 @@ var CSVHeader = []string{
 	"issued_on",
 	"expires_on",
 	"file_ref",
+	"vehicle_use",
+	"bs_stage",
+	"first_registered",
 }
 
 const (
@@ -40,12 +43,12 @@ func WriteCSV(w io.Writer, f *Fleet) error {
 		return err
 	}
 	for _, v := range f.Vehicles {
-		if err := out.Write([]string{rowVehicle, v.RegNo, string(v.Type), v.Make, v.OwnerName, "", "", "", "", "", "", "", ""}); err != nil {
+		if err := out.Write([]string{rowVehicle, v.RegNo, string(v.Type), v.Make, v.OwnerName, "", "", "", "", "", "", "", "", string(v.Use), string(v.BSStage), v.FirstRegistered.String()}); err != nil {
 			return err
 		}
 	}
 	for _, d := range f.Drivers {
-		if err := out.Write([]string{rowDriver, "", "", "", "", d.ID, d.Name, d.Phone, "", "", "", "", ""}); err != nil {
+		if err := out.Write([]string{rowDriver, "", "", "", "", d.ID, d.Name, d.Phone, "", "", "", "", "", "", "", ""}); err != nil {
 			return err
 		}
 	}
@@ -55,7 +58,7 @@ func WriteCSV(w io.Writer, f *Fleet) error {
 			doc.VehicleRegNo, "", "", "",
 			doc.DriverID, "", "",
 			string(doc.Kind), doc.Number,
-			doc.IssuedOn.String(), doc.ExpiresOn.String(), doc.FileRef,
+			doc.IssuedOn.String(), doc.ExpiresOn.String(), doc.FileRef, "", "", "",
 		}); err != nil {
 			return err
 		}
@@ -125,11 +128,21 @@ func ReadCSV(r io.Reader) (*Fleet, []string, error) {
 					warn(line, "%v", err)
 					continue
 				}
+				var registered Date
+				if raw := get(row, "first_registered"); raw != "" {
+					if registered, err = ParseDate(raw); err != nil {
+						warn(line, "first registration date: %v", err)
+						continue
+					}
+				}
 				if _, err := f.PutVehicle(Vehicle{
-					RegNo:     get(row, "reg_no"),
-					Type:      vehicleType,
-					Make:      get(row, "make"),
-					OwnerName: get(row, "owner_name"),
+					RegNo:           get(row, "reg_no"),
+					Type:            vehicleType,
+					Make:            get(row, "make"),
+					OwnerName:       get(row, "owner_name"),
+					Use:             VehicleUse(strings.ToLower(get(row, "vehicle_use"))),
+					BSStage:         BSStage(strings.ToUpper(get(row, "bs_stage"))),
+					FirstRegistered: registered,
 				}); err != nil {
 					warn(line, "%v", err)
 				}

@@ -57,6 +57,7 @@ func TestDocKindLabels(t *testing.T) {
 		KindInsurance:      "Insurance",
 		KindFitness:        "Fitness (CF)",
 		KindPermit:         "Permit",
+		KindNationalPermit: "National permit authorisation",
 		KindPUC:            "PUC",
 		KindRoadTax:        "Road tax",
 		KindDrivingLicence: "Driving licence",
@@ -377,7 +378,7 @@ func TestNormaliseFillsInMissingPolicy(t *testing.T) {
 	if f.Blocking[KindRC] || f.Blocking[KindRoadTax] {
 		t.Errorf("Blocking = %+v, want RC and road tax non-blocking by default", f.Blocking)
 	}
-	if got := f.Validity[KindPUC]; got.RenewalMonths != PUCValidityMonths {
+	if got := f.Validity[KindPUC]; !got.ByRule {
 		t.Errorf("Validity[PUC] = %+v, want the default table", got)
 	}
 }

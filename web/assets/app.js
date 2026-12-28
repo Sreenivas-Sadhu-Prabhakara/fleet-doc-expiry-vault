@@ -4,40 +4,7 @@
 (function () {
   "use strict";
 
-  /* ---------- theme ---------- */
-
-  var root = document.documentElement;
-
-  function storedTheme() {
-    try { return localStorage.getItem("omsme-theme"); } catch (e) { return null; }
-  }
-  function currentTheme() {
-    var set = root.getAttribute("data-theme");
-    if (set) { return set; }
-    return (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
-  }
-  function paintThemer(button) {
-    if (!button) { return; }
-    var dark = currentTheme() === "dark";
-    button.textContent = dark ? "☀ Light" : "☾ Dark";
-    button.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
-  }
-  (function wireTheme() {
-    var button = document.querySelector("[data-themer]");
-    if (!button) { return; }
-    paintThemer(button);
-    button.addEventListener("click", function () {
-      var next = currentTheme() === "dark" ? "light" : "dark";
-      root.setAttribute("data-theme", next);
-      try { localStorage.setItem("omsme-theme", next); } catch (e) { /* private window */ }
-      paintThemer(button);
-    });
-    if (window.matchMedia) {
-      window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () {
-        if (!storedTheme()) { paintThemer(button); }
-      });
-    }
-  }());
+  /* The Theme button is run by the shared assets/ui.js. */
 
   /* ---------- small helpers ---------- */
 
@@ -181,7 +148,35 @@
       renderVehicleList();
       renderDriverList();
       renderPolicy();
+      renderOutdated();
       return body;
+    });
+  }
+
+  // A saved fixed PUC or fitness period is never changed behind the owner's
+  // back: it is named here, and one button moves that document to the rule.
+  function followRule(kind) {
+    var validity = {};
+    validity[kind] = { byRule: true };
+    return send("api/policy", "PUT", { blocking: {}, validity: validity }).then(function () {
+      flash(kindLabel(kind) + " now follows the rule. Dates already saved are unchanged.", "ok");
+      return loadState().then(refreshBoard);
+    }).catch(fail);
+  }
+
+  function renderOutdated() {
+    var list = byId("outdated-list");
+    clear(list);
+    var items = state.outdated || [];
+    byId("outdated").hidden = items.length === 0;
+    items.forEach(function (item) {
+      var row = el("div", "item");
+      row.appendChild(el("p", "", item.message));
+      var button = el("button", "btn", "Follow the rule for " + kindLabel(item.kind));
+      button.type = "button";
+      button.addEventListener("click", function () { followRule(item.kind); });
+      row.appendChild(button);
+      list.appendChild(row);
     });
   }
 
@@ -397,6 +392,9 @@
       }).length;
       var meta = [
         vehicle.type === "goods" ? "Goods carriage" : "Passenger vehicle",
+        { transport: "Transport", "private": "Private", erickshaw: "E-rickshaw or e-cart" }[vehicle.use] || null,
+        { BS3: "BS-III or older", BS4: "BS-IV", BS6: "BS-VI" }[vehicle.bsStage] || null,
+        vehicle.firstRegistered ? "First registered " + pretty(vehicle.firstRegistered) : null,
         vehicle.make || null,
         vehicle.ownerName || null,
         count + (count === 1 ? " document" : " documents")
@@ -408,6 +406,9 @@
             byId("v-type").value = vehicle.type;
             byId("v-make").value = vehicle.make;
             byId("v-owner").value = vehicle.ownerName;
+            byId("v-use").value = vehicle.use || "";
+            byId("v-bs").value = vehicle.bsStage || "";
+            byId("v-registered").value = vehicle.firstRegistered || "";
             byId("v-regno").focus();
           }
         },
@@ -438,7 +439,10 @@
       regNo: byId("v-regno").value,
       type: byId("v-type").value,
       make: byId("v-make").value,
-      ownerName: byId("v-owner").value
+      ownerName: byId("v-owner").value,
+      use: byId("v-use").value,
+      bsStage: byId("v-bs").value,
+      firstRegistered: byId("v-registered").value
     }).then(function (saved) {
       flash(plate(saved.regNo) + " saved.", "ok");
       byId("vehicle-form").reset();
@@ -546,7 +550,7 @@
   function renderValidityNote() {
     var info = kindInfo(byId("doc-kind").value);
     byId("doc-validity-note").textContent = info ? info.validityNote : "";
-    byId("doc-suggest").disabled = !info || (info.validity.firstIssueMonths === 0 && info.validity.renewalMonths === 0);
+    byId("doc-suggest").disabled = !info || (!info.validity.byRule && info.validity.firstIssueMonths === 0 && info.validity.renewalMonths === 0);
   }
 
   byId("doc-kind").addEventListener("change", function () {
@@ -560,16 +564,18 @@
       flash("Enter the issue date first — the suggestion is counted from it.", "bad");
       return;
     }
+    var subject = byId("doc-subject").value;
     api("api/suggest-expiry?kind=" + encodeURIComponent(byId("doc-kind").value)
+      + "&regNo=" + encodeURIComponent(subject.indexOf("vehicle:") === 0 ? subject.slice(8) : "")
       + "&issuedOn=" + encodeURIComponent(issued)
       + "&firstIssue=" + (byId("doc-first").checked ? "true" : "false"))
       .then(function (body) {
         if (!body.found) {
-          flash("No default validity period for this document — enter the date from the paper.", "bad");
+          flash(body.why || "No default validity period for this document — enter the date from the paper.", "bad");
           return;
         }
         byId("doc-expires").value = body.suggested;
-        flash("Suggested " + pretty(body.suggested) + ". Check it against the certificate before saving.", "info");
+        flash("Suggested " + pretty(body.suggested) + ". " + body.why + " Check it against the certificate before saving.", "info");
       }).catch(fail);
   });
 
@@ -658,7 +664,24 @@
     clear(tbody);
     state.kinds.forEach(function (info) {
       var tr = el("tr");
-      tr.appendChild(el("td", "", info.label));
+      var name = el("td", "", info.label);
+      var monthInputs = [];
+      if (info.hasRule) {
+        // PUC and fitness: tick to work the period out from the vehicle.
+        var ruleLabel = el("label", "rule");
+        var rule = document.createElement("input");
+        rule.type = "checkbox";
+        rule.checked = !!info.validity.byRule;
+        rule.setAttribute("data-byrule", info.kind);
+        rule.addEventListener("change", function () {
+          monthInputs.forEach(function (input) { input.disabled = rule.checked; });
+        });
+        ruleLabel.appendChild(rule);
+        ruleLabel.appendChild(document.createTextNode(" Follow the rule"));
+        name.appendChild(el("br"));
+        name.appendChild(ruleLabel);
+      }
+      tr.appendChild(name);
       [["first", info.validity.firstIssueMonths], ["renewal", info.validity.renewalMonths]].forEach(function (pair) {
         var cell = el("td", "num");
         var input = document.createElement("input");
@@ -670,6 +693,8 @@
         input.setAttribute("data-validity", info.kind);
         input.setAttribute("data-leg", pair[0]);
         input.setAttribute("aria-label", info.label + " validity in months, " + pair[0]);
+        input.disabled = !!info.validity.byRule;
+        monthInputs.push(input);
         cell.appendChild(input);
         tr.appendChild(cell);
       });
@@ -689,11 +714,15 @@
       if (!validity[kind]) { validity[kind] = { firstIssueMonths: 0, renewalMonths: 0 }; }
       var months = parseInt(input.value, 10);
       if (isNaN(months) || months < 0) { months = 0; }
+      if (input.disabled) { return; }
       if (input.getAttribute("data-leg") === "first") {
         validity[kind].firstIssueMonths = months;
       } else {
         validity[kind].renewalMonths = months;
       }
+    });
+    Array.prototype.slice.call(document.querySelectorAll("[data-byrule]")).forEach(function (input) {
+      if (input.checked) { validity[input.getAttribute("data-byrule")] = { byRule: true }; }
     });
     send("api/policy", "PUT", { blocking: blocking, validity: validity }).then(function () {
       flash("Settings saved.", "ok");
@@ -702,17 +731,13 @@
   });
 
   byId("policy-reset").addEventListener("click", function () {
-    send("api/policy", "PUT", {
-      blocking: { RC: false, Insurance: true, Fitness: true, Permit: true, PUC: true, RoadTax: false },
-      validity: {
-        RC: { firstIssueMonths: 0, renewalMonths: 0 },
-        Insurance: { firstIssueMonths: 12, renewalMonths: 12 },
-        Fitness: { firstIssueMonths: 24, renewalMonths: 12 },
-        Permit: { firstIssueMonths: 60, renewalMonths: 60 },
-        PUC: { firstIssueMonths: 12, renewalMonths: 6 },
-        RoadTax: { firstIssueMonths: 0, renewalMonths: 0 },
-        DrivingLicence: { firstIssueMonths: 0, renewalMonths: 0 }
-      }
+    var blocking = {};
+    var validity = {};
+    state.kinds.forEach(function (info) {
+      if (!info.belongsToDriver) { blocking[info.kind] = info.defaultBlocks; }
+      validity[info.kind] = info.defaultValidity;
+    });
+    send("api/policy", "PUT", { blocking: blocking, validity: validity
     }).then(function () {
       flash("Back to the defaults.", "ok");
       return loadState().then(refreshBoard);

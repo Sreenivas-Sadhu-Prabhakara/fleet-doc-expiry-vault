@@ -10,6 +10,9 @@
 .flash { font-size: .88rem; border-radius: 8px; padding: 10px 14px; margin: 0 0 16px;
   border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-2); }
 .flash[data-level="bad"] { border-left: 3px solid var(--bad); color: var(--bad); }
+.outdated { border-left: 3px solid var(--warn); }
+.outdated .item { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 10px 0 0; }
+.outdated .item p { margin: 0; flex: 1 1 260px; font-size: .9rem; }
 .flash[data-level="ok"] { border-left: 3px solid var(--ok); color: var(--ok); }
 
 .empty { font-size: .9rem; color: var(--ink-3); }

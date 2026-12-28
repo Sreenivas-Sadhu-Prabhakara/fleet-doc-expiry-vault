@@ -322,19 +322,29 @@ func TestServerPolicy(t *testing.T) {
 
 func TestServerSuggestExpiry(t *testing.T) {
 	s := testServer(t)
+	if got := do(t, s, "PUT", "/api/vehicle", `{"regNo":"KA01AB1234","type":"goods","use":"transport","bsStage":"BS4","firstRegistered":"2021-03-01"}`).Code; got != http.StatusOK {
+		t.Fatalf("PUT /api/vehicle = %d", got)
+	}
 
 	var out suggestResponse
-	decode(t, do(t, s, "GET", "/api/suggest-expiry?kind=PUC&issuedOn=2026-08-31", ""), &out)
-	if !out.Found || out.Suggested != fleet.NewDate(2027, time.February, 28) {
-		t.Errorf("suggested %s (found %v), want 2027-02-28", out.Suggested, out.Found)
-	}
-	if !strings.Contains(out.Note, "Indicative") {
-		t.Errorf("note = %q, want the indicative warning", out.Note)
-	}
-
-	decode(t, do(t, s, "GET", "/api/suggest-expiry?kind=PUC&issuedOn=2026-08-31&firstIssue=true", ""), &out)
+	decode(t, do(t, s, "GET", "/api/suggest-expiry?kind=PUC&regNo=KA01AB1234&issuedOn=2026-08-31", ""), &out)
 	if !out.Found || out.Suggested != fleet.NewDate(2027, time.August, 31) {
-		t.Errorf("suggested %s for a new vehicle, want 2027-08-31", out.Suggested)
+		t.Errorf("BS-IV before 16-11-2026: suggested %s (found %v), want 12 months, 2027-08-31", out.Suggested, out.Found)
+	}
+	if !strings.Contains(out.Note, "Indicative") || out.Why == "" {
+		t.Errorf("note = %q, why = %q, want the indicative warning and the rule used", out.Note, out.Why)
+	}
+	decode(t, do(t, s, "GET", "/api/suggest-expiry?kind=PUC&regNo=KA01AB1234&issuedOn=2026-12-01", ""), &out)
+	if !out.Found || out.Suggested != fleet.NewDate(2027, time.June, 1) {
+		t.Errorf("BS-IV from 16-11-2026: suggested %s, want 6 months, 2027-06-01", out.Suggested)
+	}
+	decode(t, do(t, s, "GET", "/api/suggest-expiry?kind=Fitness&regNo=KA01AB1234&issuedOn=2026-12-01", ""), &out)
+	if !out.Found || out.Suggested != fleet.NewDate(2028, time.December, 1) {
+		t.Errorf("fitness renewal at 5 years old: suggested %s, want 2 years", out.Suggested)
+	}
+	decode(t, do(t, s, "GET", "/api/suggest-expiry?kind=PUC&issuedOn=2026-12-01", ""), &out)
+	if out.Found || out.Why == "" {
+		t.Error("PUC with no vehicle must suggest nothing and say why")
 	}
 
 	decode(t, do(t, s, "GET", "/api/suggest-expiry?kind=RoadTax&issuedOn=2026-08-31", ""), &out)
@@ -342,13 +352,25 @@ func TestServerSuggestExpiry(t *testing.T) {
 		t.Error("road tax has no default, so no date should be suggested")
 	}
 
-	// An override must flow through to the suggestion.
+	// A fixed override must flow through to the suggestion, and be named.
 	if got := do(t, s, "PUT", "/api/policy", `{"blocking":{},"validity":{"PUC":{"firstIssueMonths":12,"renewalMonths":3}}}`).Code; got != http.StatusOK {
 		t.Fatalf("PUT /api/policy = %d", got)
 	}
 	decode(t, do(t, s, "GET", "/api/suggest-expiry?kind=PUC&issuedOn=2026-08-31", ""), &out)
 	if out.Suggested != fleet.NewDate(2026, time.November, 30) {
 		t.Errorf("suggested %s after the override, want 2026-11-30", out.Suggested)
+	}
+	var st stateResponse
+	decode(t, do(t, s, "GET", "/api/state", ""), &st)
+	if len(st.Outdated) != 1 || st.Outdated[0].Kind != fleet.KindPUC {
+		t.Errorf("outdated = %+v, want the fixed PUC figure named", st.Outdated)
+	}
+	if got := do(t, s, "PUT", "/api/policy", `{"blocking":{},"validity":{"PUC":{"byRule":true}}}`).Code; got != http.StatusOK {
+		t.Fatalf("PUT /api/policy byRule = %d", got)
+	}
+	decode(t, do(t, s, "GET", "/api/state", ""), &st)
+	if len(st.Outdated) != 0 {
+		t.Errorf("outdated = %+v after taking the rule, want none", st.Outdated)
 	}
 
 	if got := do(t, s, "GET", "/api/suggest-expiry?kind=PUC&issuedOn=rubbish", "").Code; got != http.StatusBadRequest {
@@ -466,5 +488,36 @@ func TestServerNextDue(t *testing.T) {
 	}
 	if got := do(t, s, "GET", "/api/next-due?regNo=KA99ZZ0000", "").Code; got != http.StatusNotFound {
 		t.Errorf("an unknown vehicle = %d, want 404", got)
+	}
+}
+
+// The three vehicle facts survive an export and import, and a CSV made before
+// those columns existed must not blank them on merge.
+func TestServerCSVKeepsVehicleFacts(t *testing.T) {
+	s := testServer(t)
+	if got := do(t, s, "PUT", "/api/vehicle", `{"regNo":"KA01AB1234","type":"goods","use":"transport","bsStage":"BS6","firstRegistered":"2021-03-01"}`).Code; got != http.StatusOK {
+		t.Fatalf("PUT /api/vehicle = %d", got)
+	}
+	want := fleet.Vehicle{RegNo: "KA01AB1234", Type: fleet.TypeGoods, Use: fleet.UseTransport, BSStage: fleet.BS6, FirstRegistered: fleet.NewDate(2021, time.March, 1)}
+	check := func(when string) {
+		t.Helper()
+		var st stateResponse
+		decode(t, do(t, s, "GET", "/api/state", ""), &st)
+		if len(st.Vehicles) != 1 || st.Vehicles[0] != want {
+			t.Errorf("%s: vehicles = %+v, want %+v", when, st.Vehicles, want)
+		}
+	}
+	exported := do(t, s, "GET", "/api/export.csv", "").Body.String()
+	if got := do(t, s, "POST", "/api/import.csv?mode=replace", exported).Code; got != http.StatusOK {
+		t.Fatalf("replace import = %d", got)
+	}
+	check("after a round trip")
+	old := "record_type,reg_no,vehicle_type\nvehicle,KA01AB1234,goods\n"
+	if got := do(t, s, "POST", "/api/import.csv?mode=merge", old).Code; got != http.StatusOK {
+		t.Fatalf("merge import = %d", got)
+	}
+	check("after merging an old-format CSV")
+	if got := do(t, s, "PUT", "/api/vehicle", `{"regNo":"KA01AB1234","type":"goods","bsStage":"BS5"}`).Code; got != http.StatusBadRequest {
+		t.Errorf("an unknown BS stage = %d, want 400", got)
 	}
 }

@@ -9,6 +9,9 @@ yard: **can this vehicle run today?**
 One expired document makes a vehicle illegal to run and voids its insurance.
 Most small fleets track this on paper and find out at a checkpoint.
 
+It is part of [Open MSME](https://sreenivas-sadhu-prabhakara.github.io/openmsme/),
+free and open-source tools for micro and small businesses.
+
 ## What it does
 
 - **Can this vehicle run today?** One vehicle, one answer. When the answer is
@@ -100,17 +103,45 @@ one socket it opens is the local one it serves the interface on.
 
 ## Indicative validity periods
 
-The tool can suggest an expiry date from an issue date. Those suggestions come
-from one table of named constants in `internal/fleet/validity.go`, every one of
-which is overridable from the Data and settings screen:
+The tool can suggest an expiry date from an issue date. It never changes a date
+already saved: the date printed on the paper always wins. Fixed figures are named
+constants in `internal/fleet/validity.go`; the PUC and fitness periods, which go
+by the vehicle, are in `internal/fleet/periods.go`, with each source and start
+date beside the figure. For those two, add the vehicle's use, BS stage and date
+of first registration (all on the RC). If one is missing, the tool suggests no
+date rather than guess.
 
-| Document | First issue | On renewal |
-| --- | --- | --- |
-| PUC certificate | 12 months (new vehicle) | 6 months |
-| Insurance | 12 months | 12 months |
-| Certificate of fitness | 24 months (new transport vehicle) | 12 months |
-| Permit | 60 months | 60 months |
-| Registration, road tax, driving licence | no default | no default |
+| Document | Period the tool suggests | In force from | Source (checked 22 and 28 December 2026) |
+| --- | --- | --- | --- |
+| PUC certificate | BS-III or older 3 months; BS-IV 6 months; BS-VI private 3 years up to 6 years old, 1 year over 6 to 10, 6 months over 10; BS-VI transport 2 years, 1 year, 6 months for the same ages. Age runs from first registration. Renewed in the last 10 days before expiry, the new certificate runs from the old expiry. | 16-11-2026 (G.S.R. 991(E), CMV (Sixteenth Amendment) Rules 2026, dated 13-11-2026) | https://teamleaseregtech.com/updates/article/61438/central-motor-vehicles-sixteenth-amendment-rules-2026/ , https://www.scconline.com/blog/post/2026/11/21/puc-certificate-validity-bs-vi-vehicles-cmv-rules-2026/ |
+| PUC certificate, issued before 16-11-2026 | 6 months; 12 months for BS-IV and BS-VI (rule 115(7) proviso, G.S.R. 103(E) of 2012) | until 15-11-2026 | https://indiankanoon.org/doc/37034487/ |
+| Certificate of fitness, transport vehicle | New: 2 years. Renewal: 2 years up to 8 years old, 1 year when older (rule 62(1)(b)) | 05-04-2022 (G.S.R. 272(E)), restated by G.S.R. 663(E) of 12-09-2023 | https://egazette.gov.in/WriteReadData/2023/248660.pdf |
+| Certificate of fitness, e-rickshaw or e-cart | 3 years on renewal (rule 62(1)(ba)). Read in one older consolidated copy only: check it | not found | https://indiankanoon.org/doc/21520809/ |
+| Certificate of fitness, private vehicle | New: 15 years. Renewal: 5 years | 08-05-2026 (G.S.R. 349(E), CMV (Sixth Amendment) Rules 2026) | https://egazette.gov.in/WriteReadData/2026/272469.pdf |
+| National permit authorisation (Form 47; applied for on Form 46) | 12 months, the most it is given for. A draft of August 2026 would allow 5 years; no final version was found | older consolidated rule 87 | https://cgtransport.gov.in/Notification/CMVR_1989.pdf |
+| Permit (the base permit) | 60 months | | indicative; permit type and state vary |
+| Insurance | 12 months | | indicative; long-term cover sold with a new vehicle runs longer |
+| Registration, road tax, driving licence | no default | | |
+
+The renewal checklists also say, for fitness, permit, national permit,
+registration and licence renewals, that unpaid e-challans block licence and
+registration services (rule 167 as replaced by the CMV (Third Amendment) Rules
+2026, from January 2026:
+https://teamleaseregtech.com/updates/article/52088/central-motor-vehicles-third-amendment-rules-2026/),
+and, for fitness and permits, that an unpaid toll blocks a national permit, a
+fitness renewal and a no-objection certificate (CMV (Second Amendment) Rules
+2026: https://pib.gov.in/PressReleasePage.aspx?PRID=2216507, which returned 403
+when checked). No numbered application form for a fitness renewal was found, so
+the fitness checklist prints none; the certificate you receive is Form 38.
+
+### If you used the tool before the December 2026 update
+
+Your settings file keeps the periods it was saved with. If it still holds this
+tool's old defaults (PUC 12 months new and 6 on renewal, out of date since
+16-11-2026; fitness 1 year on every renewal, out of date since 05-04-2022), the
+tool names them in a banner at the top, with one button each to follow the rule.
+Nothing changes until you press it, and dates you have already saved never
+change.
 
 ## Scope and accuracy
 
